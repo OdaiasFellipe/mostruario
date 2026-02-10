@@ -3,10 +3,15 @@ import PublicLayout from '@/Layouts/PublicLayout';
 import { useState, useEffect } from 'react';
 
 export default function ProductsIndex({ products, categories, filters }) {
-    const [search, setSearch] = useState(filters.search || '');
-    const [selectedCategory, setSelectedCategory] = useState(filters.category || '');
-    const [selectedFeatured, setSelectedFeatured] = useState(filters.featured || '');
-    const [selectedSort, setSelectedSort] = useState(filters.sort || 'order');
+    // Garantir valores padrão seguros
+    const safeFilters = filters || {};
+    const safeProducts = products || { data: [] };
+    const safeCategories = categories || [];
+    
+    const [search, setSearch] = useState(safeFilters.search || '');
+    const [selectedCategory, setSelectedCategory] = useState(safeFilters.category || '');
+    const [selectedFeatured, setSelectedFeatured] = useState(safeFilters.featured || '');
+    const [selectedSort, setSelectedSort] = useState(safeFilters.sort || 'order');
     const [showFilters, setShowFilters] = useState(false);
 
     const handleSearch = (e) => {
@@ -36,14 +41,14 @@ export default function ProductsIndex({ products, categories, filters }) {
 
     useEffect(() => {
         const timer = setTimeout(() => {
-            if (search !== filters.search) {
+            if (search !== safeFilters.search) {
                 applyFilters();
             }
         }, 500);
         return () => clearTimeout(timer);
     }, [search]);
 
-    const hasActiveFilters = filters.search || filters.category || filters.featured || (filters.sort && filters.sort !== 'order');
+    const hasActiveFilters = safeFilters.search || safeFilters.category || safeFilters.featured || (safeFilters.sort && safeFilters.sort !== 'order');
 
     return (
         <PublicLayout>
@@ -123,7 +128,7 @@ export default function ProductsIndex({ products, categories, filters }) {
                                     className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all"
                                 >
                                     <option value="">Todas as categorias</option>
-                                    {categories.map(category => (
+                                    {safeCategories.map(category => (
                                         <option key={category.id} value={category.id}>{category.name}</option>
                                     ))}
                                 </select>
@@ -178,12 +183,12 @@ export default function ProductsIndex({ products, categories, filters }) {
                     {hasActiveFilters && (
                         <div className="mb-6 flex items-center justify-between">
                             <p className="text-gray-600">
-                                <span className="font-bold text-gray-900">{products.total}</span> {products.total === 1 ? 'produto encontrado' : 'produtos encontrados'}
+                                <span className="font-bold text-gray-900">{safeProducts.total || 0}</span> {(safeProducts.total === 1) ? 'produto encontrado' : 'produtos encontrados'}
                             </p>
                         </div>
                     )}
 
-                    {products.data.length === 0 ? (
+                    {safeProducts.data.length === 0 ? (
                         <div className="text-center py-20">
                             <div className="inline-flex items-center justify-center w-24 h-24 bg-gray-100 rounded-full mb-6">
                                 <svg className="w-12 h-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -207,7 +212,7 @@ export default function ProductsIndex({ products, categories, filters }) {
                     ) : (
                         <>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                                {products.data.map((product, index) => (
+                                {safeProducts.data.map((product, index) => (
                                     <Link
                                         key={product.id}
                                         href={route('products.show', product.id)}
@@ -282,10 +287,10 @@ export default function ProductsIndex({ products, categories, filters }) {
                             </div>
 
                             {/* Pagination */}
-                            {products.links && products.links.length > 3 && (
+                            {safeProducts.links && safeProducts.links.length > 3 && (
                                 <div className="mt-12 flex justify-center">
                                     <nav className="inline-flex rounded-xl shadow-lg overflow-hidden">
-                                        {products.links.map((link, index) => (
+                                        {safeProducts.links.map((link, index) => (
                                             <Link
                                                 key={index}
                                                 href={link.url || '#'}

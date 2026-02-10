@@ -1,6 +1,8 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import InputError from '@/Components/InputError';
+import LoadingOverlay from '@/Components/LoadingOverlay';
+import LoadingSpinner from '@/Components/LoadingSpinner';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -19,21 +21,37 @@ export default function AdminProductCreate({ auth, categories }) {
         main_image: null,
     });
 
+    const [imagePreview, setImagePreview] = useState(null);
+
+    const handleImageChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setData('main_image', file);
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setImagePreview(reader.result);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
     const submit = (e) => {
         e.preventDefault();
         post(route('admin.products.store'));
     };
 
     return (
-        <AuthenticatedLayout
-            user={auth.user}
-            header={
-                <h2 className="font-semibold text-xl text-gray-800 leading-tight">
-                    Criar Novo Produto
-                </h2>
-            }
-        >
-            <Head title="Criar Produto" />
+        <>
+            <LoadingOverlay show={processing} message="Salvando produto..." />
+            <AuthenticatedLayout
+                user={auth.user}
+                header={
+                    <h2 className="font-semibold text-xl text-gray-800 leading-tight">
+                        Novo Produto
+                    </h2>
+                }
+            >
+                <Head title="Novo Produto" />
 
             <div className="py-12">
                 <div className="max-w-4xl mx-auto sm:px-6 lg:px-8">
@@ -170,9 +188,16 @@ export default function AdminProductCreate({ auth, categories }) {
                                     type="file"
                                     className="mt-1 block w-full"
                                     accept="image/*"
-                                    onChange={(e) => setData('main_image', e.target.files[0])}
+                                    onChange={handleImageChange}
                                 />
                                 <InputError message={errors.main_image} className="mt-2" />
+                                {imagePreview && (
+                                    <div className="mt-4">
+                                        <p className="text-sm text-gray-600 mb-2">Preview:</p>
+                                        <img src={imagePreview} alt="Preview" className="max-w-xs h-48 object-cover rounded-lg border-2 border-gray-200" />
+                                    </div>
+                                )}
+                                <p className="mt-1 text-sm text-gray-500">Tamanho máximo: 2MB. Formatos: JPG, PNG, GIF</p>
                             </div>
 
                             <div className="flex items-center justify-between pt-4">
@@ -182,8 +207,9 @@ export default function AdminProductCreate({ auth, categories }) {
                                 >
                                     Cancelar
                                 </Link>
-                                <PrimaryButton disabled={processing}>
-                                    Criar Produto
+                                <PrimaryButton disabled={processing} className="flex items-center">
+                                    {processing && <LoadingSpinner size="sm" className="mr-2" />}
+                                    {processing ? 'Salvando...' : 'Criar Produto'}
                                 </PrimaryButton>
                             </div>
                         </form>
@@ -191,5 +217,6 @@ export default function AdminProductCreate({ auth, categories }) {
                 </div>
             </div>
         </AuthenticatedLayout>
+        </>
     );
 }

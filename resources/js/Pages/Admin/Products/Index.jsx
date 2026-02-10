@@ -1,14 +1,21 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
+import LoadingSpinner from '@/Components/LoadingSpinner';
 
 export default function AdminProductsIndex({ auth, products, categories, filters }) {
-    const [search, setSearch] = useState(filters?.search || '');
-    const [selectedCategory, setSelectedCategory] = useState(filters?.category || '');
-    const [selectedStatus, setSelectedStatus] = useState(filters?.status || '');
-    const [selectedFeatured, setSelectedFeatured] = useState(filters?.featured || '');
-    const [selectedSort, setSelectedSort] = useState(filters?.sort || 'order');
+    // Garantir valores padrão seguros
+    const safeProducts = products || { data: [] };
+    const safeCategories = categories || [];
+    const safeFilters = filters || {};
+    
+    const [search, setSearch] = useState(safeFilters.search || '');
+    const [selectedCategory, setSelectedCategory] = useState(safeFilters.category || '');
+    const [selectedStatus, setSelectedStatus] = useState(safeFilters.status || '');
+    const [selectedFeatured, setSelectedFeatured] = useState(safeFilters.featured || '');
+    const [selectedSort, setSelectedSort] = useState(safeFilters.sort || 'order');
     const [showFilters, setShowFilters] = useState(false);
+    const [deletingId, setDeletingId] = useState(null);
 
     const applyFilters = () => {
         router.get(route('admin.products.index'), {
@@ -45,7 +52,10 @@ export default function AdminProductsIndex({ auth, products, categories, filters
 
     const deleteProduct = (product) => {
         if (confirm(`Tem certeza que deseja excluir "${product.name}"?`)) {
-            router.delete(route('admin.products.destroy', product.id));
+            setDeletingId(product.id);
+            router.delete(route('admin.products.destroy', product.id), {
+                onFinish: () => setDeletingId(null),
+            });
         }
     };
 
@@ -117,7 +127,7 @@ export default function AdminProductsIndex({ auth, products, categories, filters
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                     >
                                         <option value="">Todas</option>
-                                        {categories.map(category => (
+                                        {safeCategories.map(category => (
                                             <option key={category.id} value={category.id}>{category.name}</option>
                                         ))}
                                     </select>
@@ -177,7 +187,7 @@ export default function AdminProductsIndex({ auth, products, categories, filters
 
                             {hasActiveFilters && (
                                 <div className="mt-4 text-sm text-gray-600">
-                                    <span className="font-semibold">{products.total}</span> {products.total === 1 ? 'produto encontrado' : 'produtos encontrados'}
+                                    <span className="font-semibold">{safeProducts.total || 0}</span> {(safeProducts.total === 1) ? 'produto encontrado' : 'produtos encontrados'}
                                 </div>
                             )}
                         </div>
@@ -210,7 +220,7 @@ export default function AdminProductsIndex({ auth, products, categories, filters
                                         </tr>
                                     </thead>
                                     <tbody className="bg-white divide-y divide-gray-200">
-                                        {products.data.map((product) => (
+                                        {safeProducts.data.map((product) => (
                                             <tr key={product.id}>
                                                 <td className="px-6 py-4 whitespace-nowrap">
                                                     <div className="flex items-center">
@@ -258,9 +268,11 @@ export default function AdminProductsIndex({ auth, products, categories, filters
                                                     </Link>
                                                     <button
                                                         onClick={() => deleteProduct(product)}
-                                                        className="text-red-600 hover:text-red-900"
+                                                        disabled={deletingId === product.id}
+                                                        className="text-red-600 hover:text-red-900 disabled:opacity-50 flex items-center"
                                                     >
-                                                        Excluir
+                                                        {deletingId === product.id && <LoadingSpinner size="sm" className="mr-1" />}
+                                                        {deletingId === product.id ? 'Excluindo...' : 'Excluir'}
                                                     </button>
                                                 </td>
                                             </tr>
@@ -270,10 +282,10 @@ export default function AdminProductsIndex({ auth, products, categories, filters
                             </div>
 
                             {/* Pagination */}
-                            {products.links && products.links.length > 3 && (
+                            {safeProducts.links && safeProducts.links.length > 3 && (
                                 <div className="mt-6 flex justify-center">
                                     <nav className="inline-flex rounded-md shadow-sm -space-x-px">
-                                        {products.links.map((link, index) => (
+                                        {safeProducts.links.map((link, index) => (
                                             <Link
                                                 key={index}
                                                 href={link.url || '#'}

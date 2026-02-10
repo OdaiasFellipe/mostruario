@@ -3,9 +3,13 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 
 export default function AdminCategoriesIndex({ auth, categories, filters }) {
-    const [search, setSearch] = useState(filters?.search || '');
-    const [selectedActive, setSelectedActive] = useState(filters?.active || '');
-    const [selectedSort, setSelectedSort] = useState(filters?.sort || 'name');
+    // Garantir valores padrão seguros
+    const safeCategories = categories || { data: [] };
+    const safeFilters = filters || {};
+    
+    const [search, setSearch] = useState(safeFilters.search || '');
+    const [selectedActive, setSelectedActive] = useState(safeFilters.active || '');
+    const [selectedSort, setSelectedSort] = useState(safeFilters.sort || 'name');
     const [showFilters, setShowFilters] = useState(false);
 
     const applyFilters = () => {
@@ -133,7 +137,7 @@ export default function AdminCategoriesIndex({ auth, categories, filters }) {
 
                             {hasActiveFilters && (
                                 <div className="mt-4 text-sm text-gray-600">
-                                    <span className="font-semibold">{categories.total}</span> {categories.total === 1 ? 'categoria encontrada' : 'categorias encontradas'}
+                                    <span className="font-semibold">{safeCategories.total || 0}</span> {(safeCategories.total === 1) ? 'categoria encontrada' : 'categorias encontradas'}
                                 </div>
                             )}
                         </div>
@@ -142,7 +146,7 @@ export default function AdminCategoriesIndex({ auth, categories, filters }) {
                     {/* Tabela */}
                     <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                         <div className="p-6">
-                            {categories.data.length === 0 ? (
+                            {safeCategories.data.length === 0 ? (
                                 <div className="text-center py-12">
                                     <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6h16M4 12h16M4 18h16" />
@@ -195,7 +199,7 @@ export default function AdminCategoriesIndex({ auth, categories, filters }) {
                                             </tr>
                                         </thead>
                                         <tbody className="bg-white divide-y divide-gray-200">
-                                            {categories.data.map((category) => (
+                                            {safeCategories.data.map((category) => (
                                                 <tr key={category.id} className="hover:bg-gray-50">
                                                     <td className="px-6 py-4">
                                                         <div>
@@ -249,10 +253,10 @@ export default function AdminCategoriesIndex({ auth, categories, filters }) {
                             )}
 
                             {/* Paginação */}
-                            {categories.links && categories.links.length > 3 && (
+                            {safeCategories.links && safeCategories.links.length > 3 && (
                                 <div className="mt-6 flex justify-center">
-                                    <nav className="inline-flex rounded-md shadow">
-                                        {categories.links.map((link, index) => (
+                                    <nav className="inline-flex rounded-md shadow-sm -space-x-px">
+                                        {safeCategories.links.map((link, index) => (
                                             <Link
                                                 key={index}
                                                 href={link.url || '#'}
@@ -263,7 +267,7 @@ export default function AdminCategoriesIndex({ auth, categories, filters }) {
                                                 } ${!link.url && 'cursor-not-allowed opacity-50'} ${
                                                     index === 0 ? 'rounded-l-md' : ''
                                                 } ${
-                                                    index === categories.links.length - 1 ? 'rounded-r-md' : ''
+                                                    index === safeCategories.links.length - 1 ? 'rounded-r-md' : ''
                                                 }`}
                                                 dangerouslySetInnerHTML={{ __html: link.label }}
                                             />

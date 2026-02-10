@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
+import SEOHead from '@/Components/SEOHead';
 import { useState, useEffect, useRef } from 'react';
 
 export default function ProductsIndex({ products, categories, filters }) {
@@ -56,9 +57,17 @@ export default function ProductsIndex({ products, categories, filters }) {
 
     const hasActiveFilters = safeFilters.search || safeFilters.category || safeFilters.featured || (safeFilters.sort && safeFilters.sort !== 'order');
 
+    const seoDescription = safeProducts.total > 0 
+        ? `Confira ${safeProducts.total} produtos incríveis em nosso mostruário. ${search ? `Resultados para: ${search}` : 'Produtos de qualidade para seu negócio.'}`
+        : 'Explore nosso catálogo completo de produtos e serviços.';
+
     return (
         <PublicLayout>
-            <Head title="Produtos" />
+            <SEOHead 
+                title="Produtos"
+                description={seoDescription}
+                keywords={`produtos, ${safeCategories.map(c => c.name).join(', ')}, mostruário, catálogo`}
+            />
 
             {/* Animated Background */}
             <div className="fixed inset-0 overflow-hidden pointer-events-none opacity-30">

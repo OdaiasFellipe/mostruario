@@ -1,10 +1,15 @@
 import { Head, Link } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
+import SEOHead from '@/Components/SEOHead';
 
 export default function Welcome({ auth }) {
     return (
         <PublicLayout>
-            <Head title="Bem-vindo" />
+            <SEOHead 
+                title="Bem-vindo ao Mostruário"
+                description="Descubra nosso portfólio completo de produtos e serviços. Sistema moderno de showcase com as melhores soluções para seu negócio."
+                keywords="mostruário, portfólio, produtos, serviços, showcase, desenvolvimento web"
+            />
 
             {/* Hero Section */}
             <div className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700">

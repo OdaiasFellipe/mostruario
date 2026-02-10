@@ -1,11 +1,13 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import InputError from '@/Components/InputError';
 import LoadingOverlay from '@/Components/LoadingOverlay';
 import LoadingSpinner from '@/Components/LoadingSpinner';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import PrimaryButton from '@/Components/PrimaryButton';
+import { validateProductForm, validateImageFile } from '@/utils/validation';
 
 export default function AdminProductCreate({ auth, categories }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -22,10 +24,21 @@ export default function AdminProductCreate({ auth, categories }) {
     });
 
     const [imagePreview, setImagePreview] = useState(null);
+    const [validationErrors, setValidationErrors] = useState({});
+    const [imageError, setImageError] = useState('');
 
     const handleImageChange = (e) => {
         const file = e.target.files[0];
         if (file) {
+            // Validar imagem
+            const validation = validateImageFile(file);
+            if (!validation.isValid) {
+                setImageError(validation.errors.join(', '));
+                setImagePreview(null);
+                return;
+            }
+            
+            setImageError('');
             setData('main_image', file);
             const reader = new FileReader();
             reader.onloadend = () => {
@@ -37,6 +50,15 @@ export default function AdminProductCreate({ auth, categories }) {
 
     const submit = (e) => {
         e.preventDefault();
+        
+        // Validação frontend
+        const validation = validateProductForm(data);
+        setValidationErrors(validation.errors);
+        
+        if (!validation.isValid) {
+            return;
+        }
+        
         post(route('admin.products.store'));
     };
 
@@ -73,7 +95,7 @@ export default function AdminProductCreate({ auth, categories }) {
                                         </option>
                                     ))}
                                 </select>
-                                <InputError message={errors.category_id} className="mt-2" />
+                                <InputError message={validationErrors.category_id || errors.category_id} className="mt-2" />
                             </div>
 
                             <div>
@@ -86,7 +108,7 @@ export default function AdminProductCreate({ auth, categories }) {
                                     onChange={(e) => setData('name', e.target.value)}
                                     required
                                 />
-                                <InputError message={errors.name} className="mt-2" />
+                                <InputError message={validationErrors.name || errors.name} className="mt-2" />
                             </div>
 
                             <div>
@@ -98,7 +120,7 @@ export default function AdminProductCreate({ auth, categories }) {
                                     value={data.description}
                                     onChange={(e) => setData('description', e.target.value)}
                                 />
-                                <InputError message={errors.description} className="mt-2" />
+                                <InputError message={validationErrors.description || errors.description} className="mt-2" />
                             </div>
 
                             <div>
@@ -125,7 +147,7 @@ export default function AdminProductCreate({ auth, categories }) {
                                         value={data.price}
                                         onChange={(e) => setData('price', e.target.value)}
                                     />
-                                    <InputError message={errors.price} className="mt-2" />
+                                    <InputError message={validationErrors.price || errors.price} className="mt-2" />
                                 </div>
 
                                 <div>
@@ -137,7 +159,7 @@ export default function AdminProductCreate({ auth, categories }) {
                                         value={data.order}
                                         onChange={(e) => setData('order', e.target.value)}
                                     />
-                                    <InputError message={errors.order} className="mt-2" />
+                                    <InputError message={validationErrors.order || errors.order} className="mt-2" />
                                 </div>
                             </div>
 

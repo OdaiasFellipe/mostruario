@@ -1,7 +1,43 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
+import { useState, useEffect } from 'react';
 
-export default function CategoryShow({ category, products }) {
+export default function CategoryShow({ category, products, filters }) {
+    const [search, setSearch] = useState(filters?.search || '');
+    const [selectedSort, setSelectedSort] = useState(filters?.sort || 'order');
+
+    const handleSearch = (e) => {
+        e.preventDefault();
+        applyFilters();
+    };
+
+    const applyFilters = () => {
+        router.get(route('categories.show', category.id), {
+            search: search,
+            sort: selectedSort,
+        }, {
+            preserveState: true,
+            preserveScroll: true,
+        });
+    };
+
+    const clearFilters = () => {
+        setSearch('');
+        setSelectedSort('order');
+        router.get(route('categories.show', category.id));
+    };
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (search !== filters?.search) {
+                applyFilters();
+            }
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [search]);
+
+    const hasActiveFilters = filters?.search || (filters?.sort && filters?.sort !== 'order');
+
     return (
         <PublicLayout>
             <Head title={category.name} />
@@ -33,6 +69,61 @@ export default function CategoryShow({ category, products }) {
                         )}
                     </div>
 
+                    {/* Busca e Filtros */}
+                    <div className="mb-8 bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl p-6 border border-gray-100">
+                        <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4">
+                            {/* Campo de Busca */}
+                            <div className="flex-1 relative">
+                                <input
+                                    type="text"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="Buscar produtos nesta categoria..."
+                                    className="w-full px-6 py-3 pl-12 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all"
+                                />
+                                <svg className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </div>
+
+                            {/* Ordenação */}
+                            <select
+                                value={selectedSort}
+                                onChange={(e) => { setSelectedSort(e.target.value); setTimeout(applyFilters, 100); }}
+                                className="px-6 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all"
+                            >
+                                <option value="order">Padrão</option>
+                                <option value="newest">Mais Recentes</option>
+                                <option value="name">Nome (A-Z)</option>
+                                <option value="price_asc">Menor Preço</option>
+                                <option value="price_desc">Maior Preço</option>
+                            </select>
+
+                            {/* Botão Limpar */}
+                            {hasActiveFilters && (
+                                <button
+                                    type="button"
+                                    onClick={clearFilters}
+                                    className="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition-all flex items-center space-x-2"
+                                >
+                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    <span>Limpar</span>
+                                </button>
+                            )}
+                        </form>
+                    </div>
+
+                    {/* Contador de Resultados */}
+                    {hasActiveFilters && products.data.length > 0 && (
+                        <div className="mb-6">
+                            <p className="text-gray-600">
+                                <span className="font-bold text-gray-900">{products.total}</span> {products.total === 1 ? 'produto encontrado' : 'produtos encontrados'}
+                            </p>
+                        </div>
+                    )}
+
                     {products.data.length === 0 ? (
                         <div className="text-center py-20">
                             <div className="inline-flex items-center justify-center w-20 h-20 bg-gray-100 rounded-full mb-6">
@@ -40,14 +131,30 @@ export default function CategoryShow({ category, products }) {
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                                 </svg>
                             </div>
-                            <h3 className="text-2xl font-bold text-gray-900 mb-2">Nenhum produto ainda</h3>
-                            <p className="text-gray-500 mb-8">Esta categoria ainda não possui produtos cadastrados.</p>
-                            <Link
-                                href={route('categories.index')}
-                                className="inline-flex items-center px-6 py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-colors"
-                            >
-                                Ver outras categorias
-                            </Link>
+                            <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                                {hasActiveFilters ? 'Nenhum produto encontrado' : 'Nenhum produto ainda'}
+                            </h3>
+                            <p className="text-gray-500 mb-8">
+                                {hasActiveFilters ? 'Tente ajustar seus filtros de busca' : 'Esta categoria ainda não possui produtos cadastrados.'}
+                            </p>
+                            {hasActiveFilters ? (
+                                <button
+                                    onClick={clearFilters}
+                                    className="inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all space-x-2"
+                                >
+                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    <span>Limpar Filtros</span>
+                                </button>
+                            ) : (
+                                <Link
+                                    href={route('categories.index')}
+                                    className="inline-flex items-center px-6 py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-colors"
+                                >
+                                    Ver outras categorias
+                                </Link>
+                            )}
                         </div>
                     ) : (
                         <>

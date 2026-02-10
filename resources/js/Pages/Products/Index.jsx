@@ -1,7 +1,50 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
+import { useState, useEffect } from 'react';
 
-export default function ProductsIndex({ products }) {
+export default function ProductsIndex({ products, categories, filters }) {
+    const [search, setSearch] = useState(filters.search || '');
+    const [selectedCategory, setSelectedCategory] = useState(filters.category || '');
+    const [selectedFeatured, setSelectedFeatured] = useState(filters.featured || '');
+    const [selectedSort, setSelectedSort] = useState(filters.sort || 'order');
+    const [showFilters, setShowFilters] = useState(false);
+
+    const handleSearch = (e) => {
+        e.preventDefault();
+        applyFilters();
+    };
+
+    const applyFilters = () => {
+        router.get(route('products.index'), {
+            search: search,
+            category: selectedCategory,
+            featured: selectedFeatured,
+            sort: selectedSort,
+        }, {
+            preserveState: true,
+            preserveScroll: true,
+        });
+    };
+
+    const clearFilters = () => {
+        setSearch('');
+        setSelectedCategory('');
+        setSelectedFeatured('');
+        setSelectedSort('order');
+        router.get(route('products.index'));
+    };
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (search !== filters.search) {
+                applyFilters();
+            }
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [search]);
+
+    const hasActiveFilters = filters.search || filters.category || filters.featured || (filters.sort && filters.sort !== 'order');
+
     return (
         <PublicLayout>
             <Head title="Produtos" />
@@ -37,9 +80,129 @@ export default function ProductsIndex({ products }) {
                         <p className="text-xl md:text-2xl text-gray-600 max-w-3xl mx-auto leading-relaxed">Descubra uma coleção exclusiva de produtos e projetos incríveis</p>
                     </div>
 
+                    {/* Busca e Filtros */}
+                    <div className="mb-12 bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl p-8 border border-gray-100">
+                        {/* Busca Principal */}
+                        <form onSubmit={handleSearch} className="mb-6">
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="Buscar produtos por nome ou descrição..."
+                                    className="w-full px-6 py-4 pl-14 rounded-2xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-lg"
+                                />
+                                <svg className="absolute left-5 top-1/2 transform -translate-y-1/2 w-6 h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </div>
+                        </form>
+
+                        {/* Toggle Filtros Avançados */}
+                        <button
+                            onClick={() => setShowFilters(!showFilters)}
+                            className="flex items-center space-x-2 text-blue-600 hover:text-blue-700 font-semibold transition-colors mb-4"
+                        >
+                            <svg className={`w-5 h-5 transition-transform ${showFilters ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            </svg>
+                            <span>{showFilters ? 'Ocultar' : 'Mostrar'} Filtros Avançados</span>
+                            {hasActiveFilters && (
+                                <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">Ativos</span>
+                            )}
+                        </button>
+
+                        {/* Filtros Avançados */}
+                        <div className={`grid grid-cols-1 md:grid-cols-4 gap-4 transition-all duration-300 ${showFilters ? 'opacity-100 max-h-96' : 'opacity-0 max-h-0 overflow-hidden'}`}>
+                            {/* Filtro por Categoria */}
+                            <div>
+                                <label className="block text-sm font-bold text-gray-700 mb-2">Categoria</label>
+                                <select
+                                    value={selectedCategory}
+                                    onChange={(e) => { setSelectedCategory(e.target.value); setTimeout(applyFilters, 100); }}
+                                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all"
+                                >
+                                    <option value="">Todas as categorias</option>
+                                    {categories.map(category => (
+                                        <option key={category.id} value={category.id}>{category.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Filtro por Destaque */}
+                            <div>
+                                <label className="block text-sm font-bold text-gray-700 mb-2">Destaque</label>
+                                <select
+                                    value={selectedFeatured}
+                                    onChange={(e) => { setSelectedFeatured(e.target.value); setTimeout(applyFilters, 100); }}
+                                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all"
+                                >
+                                    <option value="">Todos</option>
+                                    <option value="true">Somente Destaques</option>
+                                    <option value="false">Sem Destaque</option>
+                                </select>
+                            </div>
+
+                            {/* Ordenação */}
+                            <div>
+                                <label className="block text-sm font-bold text-gray-700 mb-2">Ordenar por</label>
+                                <select
+                                    value={selectedSort}
+                                    onChange={(e) => { setSelectedSort(e.target.value); setTimeout(applyFilters, 100); }}
+                                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all"
+                                >
+                                    <option value="order">Padrão</option>
+                                    <option value="newest">Mais Recentes</option>
+                                    <option value="name">Nome (A-Z)</option>
+                                    <option value="price_asc">Menor Preço</option>
+                                    <option value="price_desc">Maior Preço</option>
+                                </select>
+                            </div>
+
+                            {/* Botão Limpar */}
+                            <div className="flex items-end">
+                                <button
+                                    onClick={clearFilters}
+                                    className="w-full px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition-all flex items-center justify-center space-x-2"
+                                >
+                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    <span>Limpar</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Resultados */}
+                    {hasActiveFilters && (
+                        <div className="mb-6 flex items-center justify-between">
+                            <p className="text-gray-600">
+                                <span className="font-bold text-gray-900">{products.total}</span> {products.total === 1 ? 'produto encontrado' : 'produtos encontrados'}
+                            </p>
+                        </div>
+                    )}
+
                     {products.data.length === 0 ? (
-                        <div className="text-center py-12">
-                            <p className="text-gray-500">Nenhum produto disponível no momento.</p>
+                        <div className="text-center py-20">
+                            <div className="inline-flex items-center justify-center w-24 h-24 bg-gray-100 rounded-full mb-6">
+                                <svg className="w-12 h-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                                </svg>
+                            </div>
+                            <h3 className="text-2xl font-bold text-gray-900 mb-3">Nenhum produto encontrado</h3>
+                            <p className="text-gray-500 mb-6">{hasActiveFilters ? 'Tente ajustar seus filtros de busca' : 'Nenhum produto disponível no momento'}</p>
+                            {hasActiveFilters && (
+                                <button
+                                    onClick={clearFilters}
+                                    className="inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all space-x-2"
+                                >
+                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    <span>Limpar Filtros</span>
+                                </button>
+                            )}
                         </div>
                     ) : (
                         <>

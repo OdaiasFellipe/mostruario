@@ -52,17 +52,42 @@ class CategoryController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Category $category)
+    public function show(Request $request, Category $category)
     {
-        $products = $category->products()
+        $query = $category->products()
             ->with(['images'])
-            ->where('status', 'published')
-            ->orderBy('order')
-            ->paginate(12);
+            ->where('status', 'published');
+
+        // Busca por nome ou descrição
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%")
+                  ->orWhere('details', 'like', "%{$search}%");
+            });
+        }
+
+        // Ordenação
+        $sortBy = $request->get('sort', 'order');
+        if ($sortBy === 'price_asc') {
+            $query->orderBy('price', 'asc');
+        } elseif ($sortBy === 'price_desc') {
+            $query->orderBy('price', 'desc');
+        } elseif ($sortBy === 'name') {
+            $query->orderBy('name', 'asc');
+        } elseif ($sortBy === 'newest') {
+            $query->orderBy('created_at', 'desc');
+        } else {
+            $query->orderBy('order');
+        }
+
+        $products = $query->paginate(12)->withQueryString();
 
         return Inertia::render('Categories/Show', [
             'category' => $category,
             'products' => $products,
+            'filters' => $request->only(['search', 'sort']),
         ]);
     }
 

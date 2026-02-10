@@ -13,16 +13,56 @@ class ProductController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::with(['category', 'images'])
-            ->where('status', 'published')
-            ->orderBy('order')
-            ->orderBy('created_at', 'desc')
-            ->paginate(12);
+        $query = Product::with(['category', 'images'])
+            ->where('status', 'published');
+
+        // Busca por nome ou descrição
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%")
+                  ->orWhere('details', 'like', "%{$search}%");
+            });
+        }
+
+        // Filtro por categoria
+        if ($request->filled('category')) {
+            $query->where('category_id', $request->category);
+        }
+
+        // Filtro por destaque
+        if ($request->filled('featured')) {
+            $query->where('is_featured', $request->featured === 'true');
+        }
+
+        // Ordenação
+        $sortBy = $request->get('sort', 'order');
+        if ($sortBy === 'price_asc') {
+            $query->orderBy('price', 'asc');
+        } elseif ($sortBy === 'price_desc') {
+            $query->orderBy('price', 'desc');
+        } elseif ($sortBy === 'name') {
+            $query->orderBy('name', 'asc');
+        } elseif ($sortBy === 'newest') {
+            $query->orderBy('created_at', 'desc');
+        } else {
+            $query->orderBy('order')
+                  ->orderBy('created_at', 'desc');
+        }
+
+        $products = $query->paginate(12)->withQueryString();
+
+        $categories = Category::where('is_active', true)
+            ->orderBy('name')
+            ->get();
 
         return Inertia::render('Products/Index', [
             'products' => $products,
+            'categories' => $categories,
+            'filters' => $request->only(['search', 'category', 'featured', 'sort']),
         ]);
     }
 

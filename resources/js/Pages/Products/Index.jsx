@@ -1,17 +1,18 @@
 import { Head, Link, router } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 export default function ProductsIndex({ products, categories, filters }) {
-    // Garantir valores padrão seguros
-    const safeFilters = filters || {};
-    const safeProducts = products || { data: [] };
-    const safeCategories = categories || [];
+    // Garantir valores padrão seguros ANTES de usar em useState
+    const safeFilters = filters && typeof filters === 'object' ? filters : {};
+    const safeProducts = products && typeof products === 'object' && products.data ? products : { data: [], total: 0, links: [] };
+    const safeCategories = Array.isArray(categories) ? categories : [];
+    const isFirstRender = useRef(true);
     
-    const [search, setSearch] = useState(safeFilters.search || '');
-    const [selectedCategory, setSelectedCategory] = useState(safeFilters.category || '');
-    const [selectedFeatured, setSelectedFeatured] = useState(safeFilters.featured || '');
-    const [selectedSort, setSelectedSort] = useState(safeFilters.sort || 'order');
+    const [search, setSearch] = useState(String(safeFilters.search || ''));
+    const [selectedCategory, setSelectedCategory] = useState(String(safeFilters.category || ''));
+    const [selectedFeatured, setSelectedFeatured] = useState(String(safeFilters.featured || ''));
+    const [selectedSort, setSelectedSort] = useState(String(safeFilters.sort || 'order'));
     const [showFilters, setShowFilters] = useState(false);
 
     const handleSearch = (e) => {
@@ -40,6 +41,11 @@ export default function ProductsIndex({ products, categories, filters }) {
     };
 
     useEffect(() => {
+        if (isFirstRender.current) {
+            isFirstRender.current = false;
+            return;
+        }
+        
         const timer = setTimeout(() => {
             if (search !== safeFilters.search) {
                 applyFilters();

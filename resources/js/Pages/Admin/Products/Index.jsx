@@ -5,15 +5,15 @@ import LoadingSpinner from '@/Components/LoadingSpinner';
 
 export default function AdminProductsIndex({ auth, products, categories, filters }) {
     // Garantir valores padrão seguros
-    const safeProducts = products || { data: [] };
-    const safeCategories = categories || [];
-    const safeFilters = filters || {};
+    const safeProducts = products && typeof products === 'object' && products.data ? products : { data: [], total: 0, links: [] };
+    const safeCategories = Array.isArray(categories) ? categories : [];
+    const safeFilters = filters && typeof filters === 'object' ? filters : {};
     
-    const [search, setSearch] = useState(safeFilters.search || '');
-    const [selectedCategory, setSelectedCategory] = useState(safeFilters.category || '');
-    const [selectedStatus, setSelectedStatus] = useState(safeFilters.status || '');
-    const [selectedFeatured, setSelectedFeatured] = useState(safeFilters.featured || '');
-    const [selectedSort, setSelectedSort] = useState(safeFilters.sort || 'order');
+    const [search, setSearch] = useState(String(safeFilters.search || ''));
+    const [selectedCategory, setSelectedCategory] = useState(String(safeFilters.category || ''));
+    const [selectedStatus, setSelectedStatus] = useState(String(safeFilters.status || ''));
+    const [selectedFeatured, setSelectedFeatured] = useState(String(safeFilters.featured || ''));
+    const [selectedSort, setSelectedSort] = useState(String(safeFilters.sort || 'order'));
     const [showFilters, setShowFilters] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
 

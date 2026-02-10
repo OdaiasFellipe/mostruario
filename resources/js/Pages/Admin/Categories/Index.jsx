@@ -4,12 +4,12 @@ import { useState, useEffect } from 'react';
 
 export default function AdminCategoriesIndex({ auth, categories, filters }) {
     // Garantir valores padrão seguros
-    const safeCategories = categories || { data: [] };
-    const safeFilters = filters || {};
+    const safeCategories = categories && typeof categories === 'object' && categories.data ? categories : { data: [], total: 0, links: [] };
+    const safeFilters = filters && typeof filters === 'object' ? filters : {};
     
-    const [search, setSearch] = useState(safeFilters.search || '');
-    const [selectedActive, setSelectedActive] = useState(safeFilters.active || '');
-    const [selectedSort, setSelectedSort] = useState(safeFilters.sort || 'name');
+    const [search, setSearch] = useState(String(safeFilters.search || ''));
+    const [selectedActive, setSelectedActive] = useState(String(safeFilters.active || ''));
+    const [selectedSort, setSelectedSort] = useState(String(safeFilters.sort || 'name'));
     const [showFilters, setShowFilters] = useState(false);
 
     const applyFilters = () => {
